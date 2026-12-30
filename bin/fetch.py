@@ -6,7 +6,7 @@ def one(n):
     f=R+'/out/meta/'+n.replace('/','~')+'.json'
     if os.path.exists(f): return
     for i in range(3):
-        r=subprocess.run(['curl','-sfL','--compressed','--ssl-no-revoke','-m','90','-A','package-engines-check (you@example.com)','https://registry.npmjs.org/'+urllib.parse.quote(n,safe='@')],capture_output=True)
+        r=subprocess.run(['curl','-sfL','--compressed','--ssl-no-revoke','-m','90','-A','package-engines-check/1.0','https://registry.npmjs.org/'+urllib.parse.quote(n,safe='@')],capture_output=True)
         if r.returncode==0: break
         time.sleep(2)
     else: bad.append(n); return
