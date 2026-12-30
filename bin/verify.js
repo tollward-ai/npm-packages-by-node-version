@@ -1,0 +1,7 @@
+// node bin/verify.js [folder of another npm] [sample]   asks npm's own selection code what "npm i NAME" installs on each Node version, and compares with out/facts.json
+const path = require('path'), root = process.argv[2] || path.join(path.dirname(process.execPath), 'node_modules/npm'), b = root + '/node_modules/', pick = require(b + 'npm-pick-manifest'), { nodes, packages } = require('../out/facts.json');
+const L = packages.filter(p => p.node && new Set(Object.values(p.for).map(x => x?.v)).size > 1); let seed = 86; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, S = L.map(p => [rnd(), p]).sort((x, y) => x[0] - y[0]).slice(0, Number(process.argv[3] || 60)).map(x => x[1]);
+(async () => { let n = 0, bad = 0; const todo = [...S]; await Promise.all(Array.from({ length: 6 }, async () => { for (let p; (p = todo.pop());) {
+    const d = await (await fetch('https://registry.npmjs.org/' + p.name.replace('/', '%2F'), { headers: { accept: 'application/vnd.npm.install-v1+json' } })).json();
+    for (const [k, v] of Object.entries(nodes)) { if (!p.for[k]) continue; let got; try { got = pick(d, '*', { nodeVersion: v, npmVersion: '10.8.2' }).version; } catch (e) { got = e.code; } n++; if (got !== p.for[k].v) { bad++; if (bad < 15) console.log('DIFFERENT', p.name, 'Node', k, 'npm', got, 'ours', p.for[k].v, 'latest', d['dist-tags'].latest); } } } }));
+    console.log('npm', require(root + '/package.json').version, S.length, 'packages,', n, 'answers,', bad, 'different'); })();
